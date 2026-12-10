@@ -2425,6 +2425,9 @@ int injection_read_DH_distortions_from_file( struct distortions * psd,struct the
       sprintf(string,"%d",psd->nbins_smoothing);
       strcat(pin->command_fz,string);
     }
+    if(psd->z_interpolated == _TRUE_){
+      strcat(pin->command_fz," --z_integration_scheme interpolated");
+    }
     if (pth->thermodynamics_verbose > 0) {
       printf(" -> running: %s\n", pin->command_fz);
     }

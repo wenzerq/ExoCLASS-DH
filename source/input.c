@@ -6155,6 +6155,21 @@ int input_read_parameters_distortions(struct file_content * pfc,
     psd->apply_smoothing = _FALSE_;
   }
 
+  /* How DarkAges combines the SD transfer tables over injection redshift: 'discrete_sum' sums over the table nodes
+     (default), 'interpolated' integrates between them */
+  class_call(parser_read_string(pfc,"sd_z_integration",&string1,&flag1,errmsg),
+             errmsg,
+             errmsg);
+  psd->z_interpolated = _FALSE_;
+  if (flag1 == _TRUE_) {
+    class_test(strcmp(string1,"discrete_sum") != 0 && strcmp(string1,"interpolated") != 0,
+               errmsg,
+               "The parameter 'sd_z_integration' must be 'discrete_sum' or 'interpolated'.");
+    if (strcmp(string1,"interpolated") == 0) {
+      psd->z_interpolated = _TRUE_;
+    }
+  }
+
   class_call(parser_read_string(pfc,"include_DH_SMresidual_distortions",&string1,&flag1,errmsg),
              errmsg,
              errmsg);

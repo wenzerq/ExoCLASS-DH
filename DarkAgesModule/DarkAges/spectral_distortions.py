@@ -115,6 +115,40 @@ def spectral_distortions_load(infile):
 	#else:
 	return loaded_spectral_distortions
 
+def _redshift_interpolated_sum(frequency, z_injected, energy_integral, redshift_weight, dlogz, nsub):
+    """Integral over the injection redshift replacing the discrete sum over the table nodes.
+
+    The discrete sum puts each node's response at a single injection redshift. Narrow features at a fixed
+    rest-frame frequency (e.g. hydrogen recombination lines) then appear once per node, as a comb with spacing
+    Delta ln(nu) = Delta ln(1+z) of the table. Here each node cell [ln z_i - d_i/2, ln z_i + d_i/2] keeps its weight
+    but is split into nsub points; at each point the integrand is interpolated linearly in ln(1+z) between the two
+    bracketing nodes after redshifting each node spectrum, A_j(nu (1+z)/(1+z_j)), so such features move continuously.
+    The smooth amplitude (rate, 1/H, injected spectrum) is interpolated log-linearly in ln(1+z).
+    """
+    nu = np.asarray(frequency, dtype=np.float64)
+    lnu = np.log(nu)
+    lz = np.log(z_injected)
+    weight = redshift_weight / np.where(dlogz != 0, dlogz, 1.0)          # integrand weight per dln z at the nodes
+    full = energy_integral * weight[None, :]
+    amp = np.sum(np.abs(full), axis=0)                                  # smooth amplitude of each node
+    shape = np.where(amp[None, :] > 0, full / np.where(amp > 0, amp, 1.0)[None, :], 0.0)
+    with np.errstate(divide='ignore'):
+        lnamp = np.where(amp > 0, np.log(np.where(amp > 0, amp, 1.0)), np.nan)
+    result = np.zeros_like(nu)
+    n = len(lz)
+    for i in np.nonzero(redshift_weight)[0]:
+        sub = lz[i] + dlogz[i] * ((np.arange(nsub) + 0.5) / nsub - 0.5)
+        for s in sub:
+            j = int(np.clip(np.searchsorted(lz, s) - 1, 0, n - 2))
+            t = float(np.clip((s - lz[j]) / (lz[j + 1] - lz[j]), 0.0, 1.0))
+            la = (1.0 - t) * lnamp[j] + t * lnamp[j + 1]
+            if not np.isfinite(la):
+                la = lnamp[i] if np.isfinite(lnamp[i]) else -np.inf
+            spec = ((1.0 - t) * np.interp(lnu + (s - lz[j]), lnu, shape[:, j], left=0.0, right=0.0)
+                    + t * np.interp(lnu + (s - lz[j + 1]), lnu, shape[:, j + 1], left=0.0, right=0.0))
+            result += spec * np.exp(la) * dlogz[i] / nsub
+    return result
+
 def spectral_distortion_today(frequency,z_injected, E_injected,transfer_functions_E,spectral_distortions_phot,spectral_distortions_elec,spec_elec, spec_phot,hist,normalization, sigmav=3e-26,t_dec=np.inf,n_cdm=0,injection_mask=None,**DarkOptions):
     # u"""Returns the effective efficiency factor :math:`f_c (z)`
     # for the deposition channel :math:`c`.
@@ -234,6 +268,15 @@ def spectral_distortion_today(frequency,z_injected, E_injected,transfer_function
         * rate_per_volume_per_time * injection_mask
     )
     result2 = np.sum(energy_integral*redshift_weight[None,:], axis=1)
+    # Optional integration over the injection redshift instead of the discrete sum over the table nodes
+    # (default: 'discrete_sum', unchanged). From CLASS: sd_z_integration = interpolated (passed as --z_integration_scheme).
+    z_scheme = DarkOptions.get('z_integration_scheme', 'discrete_sum')
+    if z_scheme not in ['discrete_sum', 'interpolated']:
+        from .__init__ import DarkAgesError
+        raise DarkAgesError('The redshift integration-scheme >> {0} << is not known'.format(z_scheme))
+    if z_scheme == 'interpolated' and len(z_injected) > 1:
+        nsub = int(DarkOptions.get('z_integration_nsub', 16))
+        result2 = _redshift_interpolated_sum(frequency, z_injected, energy_integral, redshift_weight, dlogz, nsub)
 # result[i] = integrand.sum()
 
 # result = np.empty_like( norm, dtype=np.float64 )

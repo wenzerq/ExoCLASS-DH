@@ -94,6 +94,10 @@ parser.add_option("--apply_smoothing", action='store_true', dest='apply_smoothin
                   help="apply a smoothing to the spectral distortions today from all channels")
 parser.add_option("--nbins_smoothing", type='int', dest='nbins_smoothing',
                   help="number of bins for the smoothing")
+parser.add_option("--z_integration_scheme", dest='z_integration_scheme', choices=['discrete_sum','interpolated'], default='discrete_sum',
+                  help=("How the spectral-distortion transfer tables are combined over injection redshift: "
+                        "'discrete_sum' sums over the table nodes, 'interpolated' integrates between them, redshifting each "
+                        "table spectrum to the intermediate redshift (default: discrete_sum)"))
 parser.add_option("--lowz-transfer-mode", dest='lowz_transfer_mode',
                   choices=['legacy','extend','extend-new','low-only','low-below-four'], default='legacy',
                   help=("Select the low-redshift transfer functions: 'legacy' keeps the old tables; "
@@ -213,6 +217,8 @@ if "apply_smoothing" not in DarkOptions:
 	DarkOptions.update({"apply_smoothing":options.apply_smoothing})
 if "nbins_smoothing" not in DarkOptions:
 	DarkOptions.update({"nbins_smoothing":options.nbins_smoothing})
+if "z_integration_scheme" not in DarkOptions:
+	DarkOptions.update({"z_integration_scheme":options.z_integration_scheme})
 if "lowz_transfer_mode" not in DarkOptions:
 	DarkOptions.update({"lowz_transfer_mode":options.lowz_transfer_mode})
 

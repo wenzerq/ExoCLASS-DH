@@ -206,6 +206,7 @@ struct distortions
   short output_sd_at_highz; /**< Do we output at highz? default= no unless user require to use DarkHistory */
   short run_DarkAges_with_distortions; /**< Do we compute SD with DarkAges? */
   short apply_smoothing; /**< Do we smooth the SD residuals computed with DarkAges? */
+  short z_interpolated; /**< Does DarkAges integrate the SD transfer over injection redshift (sd_z_integration = interpolated) instead of summing over the table nodes? */
   int exact_y; /**< Do we compute exact y? Eq 5 in https://arxiv.org/pdf/2303.07366*/ 
   int nbins_smoothing; /**< if yes, how many bins? */
   int add_SD_to_CLASS;                             /**< do we add DarkAges or DarkHistory SD to the CLASS output or overwrite it? */
