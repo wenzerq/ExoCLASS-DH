@@ -3,7 +3,7 @@ ExoCLASS+DarkHistory (ExoCLASS-DH)
 
 ExoCLASS-DH is a version of the Boltzmann code [CLASS](https://github.com/lesgourg/class_public)
 extended to handle the impact of exotic energy injection (e.g. dark matter annihilation and
-decay) on both cosmic microwave background anisotropies and spectra distortions. 
+decay) on both cosmic microwave background anisotropies and spectral distortions. 
 It computes energy deposition with the DarkAges module, and it can be
 coupled to [DarkHistory](https://github.com/hongwanliu/DarkHistory), which is
 included as a git submodule.
